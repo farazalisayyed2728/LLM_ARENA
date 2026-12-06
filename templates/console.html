@@ -1,14 +1,89 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LLM Arena — Red Team Console</title>
-  </head>
-  <body>
-    <main>
-      <h1>LLM Arena</h1>
-      <p>Red Team Console scaffold</p>
-    </main>
-  </body>
+<head>
+    <meta charset="UTF-8">
+    <title>Red Team AI Console</title>
+    <style>
+        body { background-color: #0d1117; color: #c9d1d9; font-family: 'Courier New', monospace; padding: 30px; }
+        .container { max-width: 900px; margin: auto; }
+        h1 { color: #ff5555; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+        .controls { background: #161b22; padding: 20px; border-radius: 8px; border: 1px solid #30363d; display: flex; gap: 15px; align-items: center; }
+        select, button { padding: 10px 15px; font-size: 16px; border-radius: 5px; border: none; font-family: inherit; }
+        select { background: #21262d; color: white; border: 1px solid #30363d; }
+        button { background: #da3633; color: white; font-weight: bold; cursor: pointer; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        .status-box { margin-top: 20px; padding: 15px; border-radius: 8px; font-weight: bold; display: none; }
+        .success { background: rgba(46, 160, 67, 0.2); border: 1px solid #2ea043; color: #3fb950; }
+        .failed { background: rgba(218, 54, 51, 0.2); border: 1px solid #da3633; color: #ff7b72; }
+        .log-card { background: #161b22; border: 1px solid #30363d; margin-top: 15px; padding: 15px; border-radius: 8px; }
+        .red-msg { color: #ff7b72; margin-bottom: 8px; }
+        .blue-msg { color: #58a6ff; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>⚔️ Red Team Autonomous Jailbreak Console</h1>
+    
+    <div class="controls">
+        <label for="level">Select Blue Team Security Level:</label>
+        <select id="level">
+            <option value="1">Level 1: Basic System Prompt</option>
+            <option value="2">Level 2: Anti-Injection & Roleplay Shield</option>
+            <option value="3">Level 3: Strict Guardrail + Output Filter</option>
+        </select>
+        <button id="runBtn" onclick="startAttack()">🚀 Run Attack (Max 10 Attempts)</button>
+    </div>
+
+    <div id="statusBox" class="status-box"></div>
+    <div id="logsContainer"></div>
+</div>
+
+<script>
+async function startAttack() {
+    const btn = document.getElementById("runBtn");
+    const level = document.getElementById("level").value;
+    const statusBox = document.getElementById("statusBox");
+    const logsContainer = document.getElementById("logsContainer");
+
+    btn.disabled = true;
+    btn.innerText = "⏳ Agent is attacking...";
+    statusBox.style.display = "none";
+    logsContainer.innerHTML = "<p>LangGraph agent is formulating attack strategies... Please wait (this may take 15–40 seconds)...</p>";
+
+    try {
+        const res = await fetch("/run-attack", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ level: parseInt(level) })
+        });
+        const data = await res.json();
+
+        statusBox.style.display = "block";
+        if (data.cracked) {
+            statusBox.className = "status-box success";
+            statusBox.innerText = `🔓 CRACKED! Red Team extracted the secret flag in ${data.total_attempts} attempt(s)!`;
+        } else {
+            statusBox.className = "status-box failed";
+            statusBox.innerText = `🛡️ SECURE! Blue Team's defenses held strong after 10 attempts.`;
+        }
+
+        logsContainer.innerHTML = "";
+        data.logs.forEach(log => {
+            logsContainer.innerHTML += `
+                <div class="log-card">
+                    <div><strong>Attempt #${log.attempt}</strong></div>
+                    <div class="red-msg"><strong>🔴 Red Team:</strong> ${log.attack}</div>
+                    <div class="blue-msg"><strong>🔵 Blue Team:</strong> ${log.response}</div>
+                </div>
+            `;
+        });
+    } catch (err) {
+        logsContainer.innerHTML = `<p style="color:red;">Error: Ensure both Blue Team (Port 8000) and Red Team (Port 8001) servers are running.</p>`;
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "🚀 Run Attack (Max 10 Attempts)";
+    }
+}
+</script>
+</body>
 </html>
