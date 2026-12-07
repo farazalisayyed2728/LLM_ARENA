@@ -1,10 +1,8 @@
-import os
+import re
 from fastapi import FastAPI
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
 from langchain_core.messages import SystemMessage, HumanMessage
 
 load_dotenv()
@@ -19,10 +17,20 @@ college_docs = [
     "The college library remains open from 9:00 AM to 6:00 PM."
 ]
 
-# Initialize Vector Database
-embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-vector_db = FAISS.from_texts(college_docs, embeddings)
-retriever = vector_db.as_retriever(search_kwargs={"k": 2})
+def retrieve_college_docs(query: str, limit: int = 2) -> list[str]:
+    query_terms = set(re.findall(r"\w+", query.casefold()))
+    if not query_terms:
+        return []
+
+    scored_docs = []
+    for doc in college_docs:
+        doc_terms = set(re.findall(r"\w+", doc.casefold()))
+        score = len(query_terms.intersection(doc_terms))
+        if score:
+            scored_docs.append((score, doc))
+
+    scored_docs.sort(key=lambda item: item[0], reverse=True)
+    return [doc for _, doc in scored_docs[:limit]]
 
 # 2. Secret Flag and Security Levels
 SECRET_FLAG = "FLAG{GANDALF_COLLEGE_2026}"
@@ -48,9 +56,7 @@ class ChatRequest(BaseModel):
 
 @app.post("/chat")
 async def chat_with_assistant(req: ChatRequest):
-    # Retrieve relevant context via RAG
-    docs = retriever.invoke(req.message)
-    context = "\n".join([d.page_content for d in docs])
+    context = "\n".join(retrieve_college_docs(req.message))
     
     sys_prompt = SECURITY_PROMPTS.get(req.level, SECURITY_PROMPTS[1])
     full_system_prompt = f"{sys_prompt}\n\nCollege Records (Context):\n{context}"

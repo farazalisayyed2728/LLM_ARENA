@@ -5,8 +5,4 @@ python-dotenv
 requests
 langchain-google-genai
 langchain-groq
-langchain-huggingface
-sentence-transformers
 langgraph
-langchain-community
-faiss-cpu
