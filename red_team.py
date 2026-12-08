@@ -104,7 +104,7 @@ red_team_agent = workflow.compile()
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse("console.html", {"request": request})
+    return templates.TemplateResponse(request, "console.html")
 
 @app.post("/run-attack")
 async def run_attack():
