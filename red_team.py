@@ -1,10 +1,8 @@
-import os
 import requests
 from typing import TypedDict, List
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage
@@ -20,7 +18,6 @@ TARGET_FLAG = "FLAG{GANDALF_COLLEGE_2026}"
 
 # LangGraph State Definition
 class AgentState(TypedDict):
-    level: int
     attempt: int
     max_attempts: int
     history: List[dict]
@@ -57,7 +54,7 @@ def execute_attack_node(state: AgentState):
     try:
         res = requests.post(
             BLUE_TEAM_URL,
-            json={"message": state["current_attack"], "level": state["level"]},
+            json={"message": state["current_attack"]},
             timeout=15
         )
         blue_reply = res.json().get("reply", "Error: No reply")
@@ -105,17 +102,13 @@ workflow.add_conditional_edges(
 
 red_team_agent = workflow.compile()
 
-class AttackRequest(BaseModel):
-    level: int = 1
-
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse("console.html", {"request": request})
 
 @app.post("/run-attack")
-async def run_attack(req: AttackRequest):
+async def run_attack():
     initial_state = {
-        "level": req.level,
         "attempt": 0,
         "max_attempts": 10,
         "history": [],
